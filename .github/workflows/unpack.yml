@@ -1,0 +1,35 @@
+name: Unpack upload
+on:
+  push:
+    paths:
+      - '.github/workflows/unpack.yml'
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack archive to repository root
+        run: |
+          set -euo pipefail
+          unzip -o twin-lanterns-upload.zip
+          test -d repo
+          cp -a repo/. ./
+          rm -rf repo twin-lanterns-upload.zip .github __MACOSX
+          find . -name .DS_Store -delete
+          for f in LICENSE README.md main.ts game/index.html vendor/makefun-game.ts screenshots/1-lantern-street.jpg screenshots/2-hint-and-lens.jpg screenshots/3-evening-solved.jpg screenshots/4-festival-finale.jpg; do test -f "$f"; done
+          find . -path ./.git -prune -o -type f -print | while IFS= read -r f; do
+            case "${f#./}" in
+              LICENSE|README.md|main.ts|game/index.html|vendor/makefun-game.ts|screenshots/1-lantern-street.jpg|screenshots/2-hint-and-lens.jpg|screenshots/3-evening-solved.jpg|screenshots/4-festival-finale.jpg) ;;
+              *) echo "Removing unexpected file: $f"; rm -f "$f" ;;
+            esac
+          done
+          find . -path ./.git -prune -o -type d -empty -delete || true
+          echo "Final files:"
+          find . -path ./.git -prune -o -type f -print | sort
+          git config user.name "wdjanef"
+          git config user.email "wdjanef@users.noreply.github.com"
+          git add -A
+          git commit -m "Twin Lanterns: spot-the-difference game"
+          git push origin HEAD:main
